@@ -1,1 +1,916 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Àlex Arnal | Gestión digital</title><style>body{font:16px system-ui;background:#f4f6f7;color:#16303d;margin:0}main{max-width:760px;margin:auto;padding:24px}header{background:#16303d;color:white;padding:32px;border-radius:16px}h1{font-size:clamp(28px,6vw,48px);margin:8px 0}section{background:white;border-radius:16px;padding:24px;margin-top:20px}button,a.btn{display:inline-block;background:#245c63;color:white;border:0;border-radius:8px;padding:12px;margin:6px 3px;text-decoration:none;cursor:pointer}label{display:block;margin:10px 0}input,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #aebcc1;border-radius:6px;font:inherit}small{color:#52656e}#status{white-space:pre-wrap} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}</style><main><header><small style="color:#c6d9db">PERFIL PROFESIONAL</small><h1>Àlex Arnal Quijada</h1><p>Gestión administrativa · Digitalización · Automatización</p><a class="btn" href="curriculum.pdf" download>Descargar currículum PDF</a></header><section><h2>De la administración a la automatización</h2><p>Experiencia en atención ciudadana y gestión administrativa. Interés en transformar tareas repetitivas en procesos digitales verificables.</p></section><section><h2>Laboratorio documental</h2><p>Demostración con datos ficticios. No introduzcas documentos personales ni de clientes.</p><button id="sample">Cargar factura ficticia</button><details><summary>OCR desde fotografía (opcional)</summary><input type="file" id="photo" accept="image/*"><button id="scan">Extraer texto</button></details><label>Texto reconocido<textarea id="raw" rows="6" readonly></textarea></label><div class="grid" id="fields"></div><button id="save">Validar y añadir registro</button><button id="download">Exportar CSV</button><p id="status" role="status"></p><p id="count">0 registros en esta sesión</p><small>La demo pública conserva los registros solo en memoria de esta pestaña. El OCR se ejecuta en el navegador y descarga componentes externos. Usa solo documentos ficticios.</small></section><section><h2>Contacto profesional</h2><a class="btn" href="mailto:aarnal184@gmail.com">Correo electrónico</a><a class="btn" href="https://wa.me/34634255113">WhatsApp</a></section></main><script>const keys=['proveedor','nif','numero','fecha','base','iva','total'];const records=[];const $=id=>document.getElementById(id);for(const k of keys){let l=document.createElement('label');l.textContent=k;let i=document.createElement('input');i.id=k;i.maxLength=200;l.append(i);$('fields').append(l)}function fill(d){keys.forEach(k=>$(k).value=d[k]||'')} $('sample').onclick=()=>{const d={proveedor:'Empresa ficticia DEMO',nif:'DEMO-000',numero:'F-001',fecha:'07/12/2026',base:'100,00',iva:'21,00',total:'121,00'}; $('raw').value=Object.entries(d).map(([k,v])=>k+': '+v).join('\n');fill(d);$('status').textContent='Ejemplo simulado. Revisa los campos.'};$('scan').onclick=async()=>{let worker;try{const f=$('photo').files[0];if(!f)throw Error('Selecciona una imagen ficticia');if(f.size>15000000)throw Error('Máximo 15 MB');$('scan').disabled=true;$('status').textContent='Cargando OCR…';if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});worker=await Tesseract.createWorker('spa',1,{logger:m=>$('status').textContent=m.status+' '+Math.round((m.progress||0)*100)+'%'});const {data:{text}}=await worker.recognize(f);$('raw').value=text;const d={};for(const k of keys){const m=text.match(new RegExp('^'+k+'\\s*[: ]+([^\\n]+)','im'));if(m)d[k]=m[1].trim()}fill(d);$('status').textContent='OCR terminado. Completa y verifica todos los campos.'}catch(e){$('status').textContent='OCR no disponible: '+e.message+'; puedes introducir los campos manualmente.'}finally{if(worker)try{await worker.terminate()}catch{}$('scan').disabled=false}};$('save').onclick=()=>{const row=keys.map(k=>$(k).value.trim());if(!row[0]||!row[2]||!row[6]){$('status').textContent='Completa proveedor, número y total';return}records.push(row);$('count').textContent=records.length+' registros en esta sesión';$('status').textContent='Registro añadido a la demo.'};$('download').onclick=()=>{const safe=s=>'"'+(/^[=+\-@\t\r\n]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';const b=new Blob(['\ufeff'+[keys,...records].map(r=>r.map(safe).join(';')).join('\n')],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='facturas_demo.csv';a.click();URL.revokeObjectURL(u)};</script></html>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Àlex Arnal | Gestión Digital</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#f4f6f9;
+color:#17283b;
+font-family:Arial,sans-serif;
+}
+main{max-width:950px;margin:auto;padding:20px}
+header{
+background:white;
+padding:30px 20px;
+border-radius:20px;
+text-align:center;
+}
+#portrait{
+width:130px;
+height:130px;
+border-radius:50%;
+object-fit:cover;
+}
+h1{font-size:30px;margin:15px 0 8px}
+h2{font-size:23px}
+h3{font-size:18px}
+p{line-height:1.6}
+small{color:#64748b}
+section{
+background:white;
+padding:22px;
+border-radius:18px;
+margin-top:16px;
+}
+button,.btn{
+display:inline-block;
+background:#173e69;
+color:white;
+padding:13px 18px;
+border:0;
+border-radius:10px;
+text-decoration:none;
+cursor:pointer;
+font-size:14px;
+margin:5px 0;
+}
+nav{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+gap:10px;
+margin-top:20px;
+}
+nav button{
+background:white;
+color:#173e69;
+border:1px solid #dce3eb;
+padding:20px 10px;
+}
+nav button.active{
+background:#173e69;
+color:white;
+}
+input,select,textarea{
+width:100%;
+padding:12px;
+margin:7px 0 14px;
+border:1px solid #d5dce5;
+border-radius:9px;
+font:inherit;
+background:white;
+}
+label{font-size:14px}
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+gap:12px;
+}
+.chat{
+background:#e5f4e9;
+padding:18px;
+border-radius:14px;
+border-left:4px solid #128c7e;
+}
+.message{
+background:white;
+padding:15px;
+border-radius:12px;
+margin:12px 0;
+}
+.item{
+border-bottom:1px solid #e1e6ec;
+padding:16px 0;
+}
+.tag{
+display:inline-block;
+background:#e8eef8;
+color:#173e69;
+padding:6px 10px;
+border-radius:20px;
+font-size:12px;
+}
+.flow{
+background:#f0f4f8;
+padding:15px;
+border-radius:10px;
+text-align:center;
+font-size:13px;
+line-height:2;
+}
+.stats{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:8px;
+margin-top:15px;
+}
+.stat{
+background:#edf2f7;
+padding:14px 5px;
+border-radius:12px;
+text-align:center;
+}
+.stat strong{font-size:24px;display:block}
+footer{text-align:center;padding:25px;font-size:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+<canvas id="portrait" hidden></canvas>
+<br>
+<small>PERFIL PROFESIONAL</small>
+<h1>Àlex Arnal Quijada</h1>
+<p>Gestión administrativa · Tecnología · Automatización</p>
+<p>Transformación de procesos administrativos mediante soluciones digitales e inteligencia artificial.</p>
+
+<a class="btn" href="curriculum.pdf" download>
+Descargar CV
+</a>
+
+<a class="btn" href="mailto:aarnal184@gmail.com">
+Contacto
+</a>
+
+<a class="btn" href="https://wa.me/34634255113">
+WhatsApp
+</a>
+</header>
+
+<section>
+<h2>Laboratorio de automatización</h2>
+<p>Prototipos interactivos para empresas y gestorías.</p>
+<small>Entorno demostrativo. Utiliza exclusivamente datos ficticios.</small>
+
+<div class="stats">
+<div class="stat">
+<strong id="totalClients">0</strong>
+Clientes
+</div>
+<div class="stat">
+<strong id="totalDocs">0</strong>
+Documentos
+</div>
+<div class="stat">
+<strong id="totalAlerts">0</strong>
+Alertas
+</div>
+</div>
+</section>
+
+<nav>
+<button class="active" data-page="treasury">
+💼<br>Tesorería
+</button>
+<button data-page="crm">
+👥<br>Clientes y ventas
+</button>
+<button data-page="legal">
+⚖️<br>Normativa
+</button>
+</nav>
+
+<section id="treasury">
+
+<h2>Agente de tesorería</h2>
+<p>Digitalización y clasificación documental mediante WhatsApp.</p>
+
+<div class="chat">
+<strong>WhatsApp Business · Simulación</strong>
+
+<label>Cliente remitente</label>
+<select id="sender"></select>
+
+<div class="message">
+Buenos días, os envío el documento del proveedor.
+</div>
+
+<label>Documento adjunto</label>
+<select id="docType">
+<option>Factura</option>
+<option>Albarán</option>
+</select>
+
+<input type="file" id="photo" accept="image/*">
+
+<img id="preview" hidden style="max-width:100%;border-radius:10px">
+
+<button id="receive">
+Simular recepción por WhatsApp
+</button>
+<button id="ocr">
+Extraer texto de fotografía
+</button>
+
+</div>
+
+<p class="flow">
+WhatsApp → API → OCR → Agente IA → Validación → Archivo
+</p>
+
+<p id="status" role="status">Esperando documentos.</p>
+
+<div id="validation" hidden>
+
+<h3>Validación documental</h3>
+
+<textarea id="raw" placeholder="Texto reconocido" rows="4"></textarea>
+
+<div class="grid">
+<label>Proveedor
+<input id="supplier">
+</label>
+
+<label>Número de documento
+<input id="number">
+</label>
+
+<label>Fecha
+<input id="date" type="date">
+</label>
+
+<label>Base imponible
+<input id="base" type="number" min="0" step="0.01">
+</label>
+
+<label>IVA %
+<input id="tax" type="number" min="0" max="100" value="21">
+</label>
+
+<label>Total €
+<input id="amount" type="number" min="0" step="0.01">
+</label>
+</div>
+
+<button id="save">Validar y archivar</button>
+</div>
+
+<h3>Buscador documental</h3>
+
+<input id="search" placeholder="Buscar cliente, factura, proveedor, fecha...">
+
+<div id="documents"></div>
+
+<button id="export">Exportar a Excel (CSV)</button>
+
+</section>
+
+<section id="crm" hidden>
+
+<h2>Clientes y ventas</h2>
+<p>Gestión comercial y base de datos empresarial centralizada.</p>
+
+<h3>Nuevo cliente</h3>
+
+<form id="clientForm">
+
+<div class="grid">
+
+<label>Empresa
+<input name="name" required maxlength="100">
+</label>
+
+<label>NIF ficticio
+<input name="nif">
+</label>
+
+<label>Sector
+<select name="sector">
+<option>Hostelería</option>
+<option>Comercio</option>
+<option>Construcción</option>
+<option>Transporte</option>
+<option>Industria</option>
+<option>Servicios</option>
+<option>Agricultura</option>
+</select>
+</label>
+
+<label>Forma jurídica
+<select name="type">
+<option>Autónomo</option>
+<option>SL</option>
+<option>SA</option>
+<option>Cooperativa</option>
+</select>
+</label>
+
+<label>Número de trabajadores
+<input name="workers" type="number" min="0" value="0" required>
+</label>
+
+<label>Territorio
+<select name="region">
+<option>Cataluña</option>
+<option>Resto de España</option>
+</select>
+</label>
+
+<label>Valor comercial estimado €
+<input name="value" type="number" min="0" value="0">
+</label>
+
+<label>Estado comercial
+<select name="stage">
+<option>Prospecto</option>
+<option>Contactado</option>
+<option>Propuesta enviada</option>
+<option>Cliente activo</option>
+</select>
+</label>
+
+</div>
+
+<label>Observaciones
+<textarea name="notes"></textarea>
+</label>
+
+<button type="submit">+ Añadir nuevo cliente</button>
+
+</form>
+
+<h3>Cartera comercial</h3>
+
+<p id="sales"></p>
+
+<input id="clientSearch" placeholder="Buscar empresa o sector">
+
+<div id="clientList"></div>
+
+</section>
+
+<section id="legal" hidden>
+
+<h2>Inteligencia normativa</h2>
+
+<p>Agente de vigilancia legislativa y análisis de impacto empresarial.</p>
+
+<p class="flow">
+BOE / DOGC → Análisis IA → Base de clientes → Alertas → Newsletter
+</p>
+
+<small>Las siguientes novedades son ejemplos inventados, no legislación vigente.</small>
+
+<br>
+
+<button id="analyze">
+Simular análisis legislativo
+</button>
+
+<div id="alerts"></div>
+
+<h3>Newsletter personalizada</h3>
+
+<label>Destinatario</label>
+<select id="recipient"></select>
+
+<button id="generate">
+Generar newsletter
+</button>
+
+<textarea id="newsletter" rows="12" readonly placeholder="Aquí aparecerá el boletín personalizado."></textarea>
+
+<button id="copy">Copiar newsletter</button>
+
+<h3>Fuentes oficiales</h3>
+
+<a class="btn" href="https://www.boe.es/" target="_blank" rel="noopener">
+Consultar BOE
+</a>
+
+<a class="btn" href="https://dogc.gencat.cat/" target="_blank" rel="noopener">
+Consultar DOGC
+</a>
+
+<p><small>La aplicabilidad definitiva de cualquier norma requiere revisión profesional.</small></p>
+
+</section>
+
+<footer>
+Àlex Arnal Quijada · Gestión Digital
+<p>Prototipos independientes de demostración.</p>
+<p>Los datos se mantienen únicamente durante esta sesión.</p>
+</footer>
+
+</main>
+
+<script type="module">
+
+// FOTOGRAFÍA EXTRAÍDA DEL PDF
+
+try {
+const pdfjs = await import(
+"https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"
+);
+
+pdfjs.GlobalWorkerOptions.workerSrc =
+"https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+const pdf = await pdfjs.getDocument("curriculum.pdf").promise;
+const page = await pdf.getPage(1);
+const viewport = page.getViewport({scale:3});
+
+const canvas = document.createElement("canvas");
+canvas.width = viewport.width;
+canvas.height = viewport.height;
+
+await page.render({
+canvasContext:canvas.getContext("2d"),
+viewport:viewport
+}).promise;
+
+const portrait = document.getElementById("portrait");
+
+portrait.width = 500;
+portrait.height = 500;
+
+portrait.getContext("2d").drawImage(
+canvas,
+canvas.width * 0.094,
+canvas.height * 0.078,
+canvas.width * 0.221,
+canvas.height * 0.158,
+0,0,500,500
+);
+
+portrait.hidden = false;
+
+} catch(error){
+console.log("Fotografía no disponible",error);
+}
+
+</script>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const escapeHTML = value =>
+String(value ?? "").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+
+let clients = [
+{
+id:1,
+name:"Taller Mediterráneo SL",
+nif:"DEMO001",
+sector:"Industria",
+type:"SL",
+workers:8,
+region:"Cataluña",
+value:2400,
+stage:"Cliente activo",
+notes:"Cliente de demostración"
+},
+{
+id:2,
+name:"Restaurante La Encina",
+nif:"DEMO002",
+sector:"Hostelería",
+type:"Autónomo",
+workers:5,
+region:"Cataluña",
+value:1800,
+stage:"Cliente activo",
+notes:""
+},
+{
+id:3,
+name:"Comercio Azul",
+nif:"DEMO003",
+sector:"Comercio",
+type:"Autónomo",
+workers:0,
+region:"Cataluña",
+value:900,
+stage:"Prospecto",
+notes:""
+}
+];
+
+let documents = [];
+let pending = null;
+
+const rules = [
+{
+title:"Registro horario digital",
+category:"Posible obligación laboral",
+description:"Ejemplo de modificación relativa al registro de jornada.",
+match:c=>Number(c.workers)>0
+},
+{
+title:"Ayudas a la digitalización comercial",
+category:"Posible beneficio",
+description:"Ejemplo de subvención para comercios de Cataluña.",
+match:c=>c.sector==="Comercio" && c.region==="Cataluña"
+},
+{
+title:"Nuevas obligaciones documentales",
+category:"Revisión administrativa",
+description:"Ejemplo de cambios documentales para sociedades mercantiles.",
+match:c=>["SL","SA"].includes(c.type)
+},
+{
+title:"Prevención de riesgos laborales",
+category:"Posible obligación laboral",
+description:"Ejemplo de revisión de requisitos en construcción e industria.",
+match:c=>Number(c.workers)>0 &&
+["Construcción","Industria"].includes(c.sector)
+}
+];
+
+// NAVEGACIÓN
+
+document.querySelectorAll("nav button").forEach(button=>{
+button.onclick=()=>{
+document.querySelectorAll("nav button").forEach(b=>{
+b.classList.toggle("active",b===button);
+$(b.dataset.page).hidden=b!==button;
+});
+};
+});
+
+// BASE DE CLIENTES
+
+function updateClients(){
+
+const options=clients.map(c=>
+'<option value="'+c.id+'">'+escapeHTML(c.name)+'</option>'
+).join("");
+
+$("sender").innerHTML=options;
+$("recipient").innerHTML=options;
+
+$("totalClients").textContent=clients.length;
+
+renderClients();
+renderAlerts();
+
+}
+
+function renderClients(){
+
+const q=$("clientSearch").value.toLowerCase();
+
+$("clientList").innerHTML=clients.filter(c=>
+Object.values(c).join(" ").toLowerCase().includes(q)
+).map(c=>`
+<div class="item">
+<strong>${escapeHTML(c.name)}</strong>
+<p>${escapeHTML(c.sector)} · ${escapeHTML(c.type)}
+<br>${c.workers} trabajadores · ${escapeHTML(c.region)}</p>
+<p>Valor comercial: ${Number(c.value).toFixed(2)} €</p>
+<label>Estado comercial
+<select data-client="${c.id}">
+${["Prospecto","Contactado","Propuesta enviada","Cliente activo"].map(s=>
+'<option '+(s===c.stage?"selected":"")+'>'+s+'</option>'
+).join("")}
+</select>
+</label>
+<small>${escapeHTML(c.notes)}</small>
+</div>
+`).join("");
+
+document.querySelectorAll("[data-client]").forEach(s=>{
+s.onchange=()=>{
+clients.find(c=>c.id===Number(s.dataset.client)).stage=s.value;
+renderClients();
+};
+});
+
+$("sales").textContent=
+"Valor total de cartera: "+
+clients.reduce((sum,c)=>sum+Number(c.value),0).toFixed(2)+" €";
+
+}
+
+$("clientForm").onsubmit=e=>{
+e.preventDefault();
+
+const data=Object.fromEntries(new FormData(e.target));
+
+clients.push({
+...data,
+id:Date.now(),
+workers:Number(data.workers),
+value:Number(data.value)
+});
+
+e.target.reset();
+updateClients();
+
+};
+
+$("clientSearch").oninput=renderClients;
+
+// WHATSAPP Y TESORERÍA
+
+$("photo").onchange=()=>{
+const file=$("photo").files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=()=>{
+$("preview").src=reader.result;
+$("preview").hidden=false;
+};
+reader.readAsDataURL(file);
+};
+
+function prepareDocument(){
+pending={
+clientId:Number($("sender").value),
+type:$("docType").value
+};
+$("validation").hidden=false;
+$("date").value=new Date().toISOString().slice(0,10);
+}
+
+$("receive").onclick=()=>{
+
+prepareDocument();
+
+$("supplier").value="Suministros Demo SL";
+$("number").value=
+(pending.type==="Factura"?"F":"A")+"-"+(documents.length+1);
+
+$("base").value=pending.type==="Factura"?100:"";
+$("tax").value=21;
+$("amount").value=pending.type==="Factura"?121:"";
+
+$("raw").value=
+"Documento ficticio recibido mediante API simulada.";
+
+$("status").textContent=
+"Documento recibido y clasificado. Pendiente de validación.";
+
+};
+
+function calculate(){
+if($("base").value==="")return;
+$("amount").value=(
+Number($("base").value)*
+(1+Number($("tax").value)/100)
+).toFixed(2);
+}
+
+$("base").oninput=calculate;
+$("tax").oninput=calculate;
+
+// OCR REAL EN NAVEGADOR
+
+$("ocr").onclick=async()=>{
+
+let worker;
+
+try{
+
+const file=$("photo").files[0];
+
+if(!file || file.size>15000000){
+throw new Error("Selecciona una imagen ficticia de hasta 15 MB.");
+}
+
+$("ocr").disabled=true;
+$("status").textContent="Cargando motor OCR...";
+
+if(!window.Tesseract){
+
+await new Promise((resolve,reject)=>{
+const script=document.createElement("script");
+script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+script.onload=resolve;
+script.onerror=reject;
+document.head.appendChild(script);
+});
+
+}
+
+worker=await Tesseract.createWorker("spa");
+
+const result=await worker.recognize(file);
+
+prepareDocument();
+
+["supplier","number","base","amount"].forEach(id=>$(id).value="");
+
+$("raw").value=result.data.text;
+
+$("status").textContent=
+"Texto extraído. Completa y verifica los campos antes de archivar.";
+
+}catch(error){
+
+$("status").textContent=
+"OCR no disponible: "+error.message;
+
+}finally{
+
+if(worker)await worker.terminate();
+$("ocr").disabled=false;
+
+}
+
+};
+
+// ARCHIVO DOCUMENTAL
+
+$("save").onclick=()=>{
+
+if(!pending || !$("supplier").value.trim() ||
+!$("number").value.trim() ||
+!$("date").value ||
+!$("amount").checkValidity() ||
+!$("base").checkValidity() ||
+!$("tax").checkValidity() ||
+(pending.type==="Factura" && $("amount").value==="")){
+
+$("status").textContent="Revisa los campos obligatorios.";
+return;
+
+}
+
+const client=clients.find(c=>c.id===pending.clientId);
+
+documents.push({
+client:client.name,
+type:pending.type,
+supplier:$("supplier").value,
+number:$("number").value,
+date:$("date").value,
+base:$("base").value,
+tax:$("tax").value,
+amount:$("amount").value,
+text:$("raw").value
+});
+
+pending=null;
+
+$("validation").hidden=true;
+$("status").textContent="Documento archivado correctamente.";
+
+renderDocuments();
+
+};
+
+function renderDocuments(){
+
+const q=$("search").value.toLowerCase();
+
+$("documents").innerHTML=documents.filter(d=>
+Object.values(d).join(" ").toLowerCase().includes(q)
+).map(d=>`
+<div class="item">
+<span class="tag">${escapeHTML(d.type)}</span>
+<h3>${escapeHTML(d.number)}</h3>
+<p>Cliente: ${escapeHTML(d.client)}
+<br>Proveedor: ${escapeHTML(d.supplier)}
+<br>Fecha: ${escapeHTML(d.date)}
+<br>Total: ${escapeHTML(d.amount || "Sin importe")} €</p>
+<details>
+<summary>Consultar texto del documento</summary>
+<p>${escapeHTML(d.text)}</p>
+</details>
+</div>
+`).join("") || "<p>No hay documentos coincidentes.</p>";
+
+$("totalDocs").textContent=documents.length;
+
+}
+
+$("search").oninput=renderDocuments;
+
+// EXPORTACIÓN PARA EXCEL
+
+$("export").onclick=()=>{
+
+const keys=[
+"client","type","supplier","number",
+"date","base","tax","amount","text"
+];
+
+const safe=value=>{
+let s=String(value ?? "");
+if(/^[=+\-@\s]/.test(s))s="'"+s;
+return '"'+s.replaceAll('"','""')+'"';
+};
+
+const csv=[
+["Cliente","Tipo","Proveedor","Número","Fecha","Base","IVA","Total","Texto"],
+...documents.map(d=>keys.map(k=>d[k]))
+].map(row=>row.map(safe).join(";")).join("\n");
+
+const blob=new Blob(
+["\uFEFF"+csv],
+{type:"text/csv;charset=utf-8"}
+);
+
+const url=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=url;
+link.download="tesoreria_demo.csv";
+link.click();
+
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+};
+
+// AGENTE LEGISLATIVO
+
+function renderAlerts(){
+
+let count=0;
+
+$("alerts").innerHTML=rules.map(rule=>{
+
+const affected=clients.filter(rule.match);
+count+=affected.length;
+
+return `
+<div class="item">
+<span class="tag">${rule.category}</span>
+<h3>${rule.title}</h3>
+<small>Ejemplo legislativo ficticio</small>
+<p>${rule.description}</p>
+<strong>Clientes potencialmente afectados:</strong>
+<p>${affected.map(c=>escapeHTML(c.name)).join("<br>") ||
+"Ninguno"}</p>
+</div>
+`;
+
+}).join("");
+
+$("totalAlerts").textContent=count;
+$("newsletter").value="";
+
+}
+
+$("analyze").onclick=renderAlerts;
+
+// NEWSLETTER PERSONALIZADA
+
+$("generate").onclick=()=>{
+
+const client=clients.find(c=>
+c.id===Number($("recipient").value)
+);
+
+const applicable=rules.filter(r=>r.match(client));
+
+$("newsletter").value=
+"BOLETÍN NORMATIVO DEMOSTRATIVO\n\n"+
+"Destinatario: "+client.name+"\n"+
+"Sector: "+client.sector+"\n\n"+
+"Estimado cliente:\n\n"+
+"Según las características de su empresa, se han identificado las siguientes novedades ficticias de posible interés:\n\n"+
+(applicable.map((r,i)=>
+(i+1)+". "+r.title+"\n"+
+r.category+"\n"+
+r.description+"\n"
+).join("\n") || "No se han identificado coincidencias.")+
+"\nEste boletín es una simulación. No representa legislación vigente ni asesoramiento jurídico.\n\n"+
+"Àlex Arnal | Gestión Digital";
+
+};
+
+$("copy").onclick=async()=>{
+
+try{
+await navigator.clipboard.writeText($("newsletter").value);
+alert("Newsletter copiada.");
+}catch{
+$("newsletter").select();
+alert("Selecciona y copia el texto manualmente.");
+}
+
+};
+
+updateClients();
+renderDocuments();
+
+</script>
+</body>
+</html>
